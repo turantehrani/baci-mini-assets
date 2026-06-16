@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BaCI Content Manager – BMW Brand & Customer Centre</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:#111;color:#e8e8e8;font-size:13px;height:100vh;overflow:hidden;}
+.app{display:grid;grid-template-columns:240px 1fr;height:100vh;}
+
+/* Sidebar */
+.sidebar{background:#1a1a1a;border-right:1px solid #222;display:flex;flex-direction:column;overflow:hidden;}
+.sidebar-top{padding:14px 16px 10px;border-bottom:1px solid #222;flex-shrink:0;}
+.brand{font-size:10px;color:#444;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:3px;}
+.brand-title{font-size:14px;font-weight:600;color:#e8e8e8;}
+.scene-list{overflow-y:auto;flex:1;padding:6px 0;}
+.scene-item{display:flex;align-items:center;gap:8px;padding:8px 16px;cursor:pointer;border-left:2px solid transparent;}
+.scene-item:hover{background:#212121;}
+.scene-item.active{background:#1d261d;border-left-color:#5a9e50;}
+.scene-num{font-size:10px;color:#333;min-width:16px;}
+.scene-label{flex:1;font-size:12px;color:#777;line-height:1.3;}
+.scene-item.active .scene-label{color:#e8e8e8;}
+.sdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.d-ok{background:#5a9e50;}.d-upd{background:#d47c2a;}.d-new{background:#3a7ec0;}
+.sidebar-bottom{padding:10px 16px;border-top:1px solid #222;flex-shrink:0;display:flex;gap:6px;}
+.sbtn{flex:1;font-size:11px;padding:6px;border-radius:5px;border:1px solid #2a2a2a;background:#1e1e1e;color:#777;cursor:pointer;text-align:center;}
+.sbtn:hover{background:#252525;color:#e8e8e8;}
+
+/* Main */
+.main{display:flex;flex-direction:column;overflow:hidden;background:#161616;}
+.main-header{padding:12px 20px 10px;border-bottom:1px solid #222;flex-shrink:0;}
+.scene-title-input{background:transparent;border:none;outline:none;font-size:17px;font-weight:600;color:#e8e8e8;font-family:inherit;width:100%;padding:2px 4px;border-radius:4px;}
+.scene-title-input:hover{background:#1e1e1e;}
+.scene-title-input:focus{background:#1e1e1e;box-shadow:0 0 0 1px #3a7ec0;}
+.scene-subtitle-input{background:transparent;border:none;outline:none;font-size:12px;color:#555;font-family:inherit;width:100%;padding:2px 4px;border-radius:4px;margin-top:3px;}
+.scene-subtitle-input:hover{background:#1a1a1a;}
+.scene-subtitle-input:focus{background:#1a1a1a;box-shadow:0 0 0 1px #333;}
+
+/* Content scroll area */
+.content-area{flex:1;overflow-y:auto;padding:16px 20px 24px;display:flex;flex-direction:column;gap:16px;}
+
+/* Section = playlist item (e.g. "Big Love Intro Loop") */
+.section-block{background:#1a1a1a;border:1px solid #252525;border-radius:8px;overflow:hidden;}
+.section-header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #222;}
+.section-num{font-size:11px;color:#333;flex-shrink:0;min-width:20px;}
+.section-title-input{background:transparent;border:none;outline:none;font-size:13px;font-weight:600;color:#e8e8e8;font-family:inherit;flex:1;padding:2px 4px;border-radius:4px;}
+.section-title-input:hover{background:#222;}
+.section-title-input:focus{background:#222;box-shadow:0 0 0 1px #3a7ec0;}
+.del-section-btn{font-size:16px;color:#2a2a2a;background:transparent;border:none;cursor:pointer;padding:0 2px;flex-shrink:0;}
+.del-section-btn:hover{color:#666;}
+
+/* Asset rows inside section */
+.asset-rows{display:flex;flex-direction:column;}
+
+/* ── THE SINGLE ASSET ROW ── */
+/* Fixed columns: thumb | name | type | playback | dropbox | status | deadline | del */
+.asset-row{
+  display:grid;
+  grid-template-columns: 48px 1fr 110px 130px 220px 110px 130px 180px 28px;
+  align-items:center;
+  gap:0;
+  border-bottom:1px solid #1e1e1e;
+  min-height:44px;
+}
+.asset-row:last-child{border-bottom:none;}
+.asset-row.st-upd{border-left:2px solid #d47c2a;}
+.asset-row.st-new{border-left:2px solid #3a7ec0;}
+
+/* Thumb cell */
+.row-thumb{
+  width:48px;height:44px;background:#141414;border-right:1px solid #1e1e1e;
+  position:relative;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;flex-shrink:0;cursor:pointer;
+}
+.row-thumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;}
+.row-thumb-ph{font-size:14px;color:#2a2a2a;pointer-events:none;z-index:1;}
+.row-thumb.drag-over{background:#1d261d;}
+.row-thumb input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;z-index:2;}
+
+/* Generic cell styling */
+.row-cell{padding:0 8px;border-right:1px solid #1e1e1e;height:100%;display:flex;align-items:center;}
+.row-cell:last-child{border-right:none;justify-content:center;padding:0;}
+
+/* Name input */
+.row-name{font-size:12px;color:#ccc;background:transparent;border:none;outline:none;font-family:inherit;width:100%;padding:2px 2px;border-radius:3px;}
+.row-name:hover{background:#222;}
+.row-name:focus{background:#222;box-shadow:0 0 0 1px #3a7ec0;}
+
+/* Selects & inputs – all identical height/style */
+.row-sel{width:100%;background:transparent;border:none;outline:none;color:#bbb;font-size:11px;font-family:inherit;cursor:pointer;padding:2px 2px;}
+.row-sel:focus{color:#e8e8e8;}
+.row-sel option{background:#1a1a1a;color:#e8e8e8;}
+
+.row-url{width:100%;background:transparent;border:none;outline:none;color:#999;font-size:11px;font-family:inherit;min-width:0;}
+.row-url:focus{color:#e8e8e8;}
+.row-url::placeholder{color:#333;}
+.row-url-open{font-size:10px;color:#555;background:transparent;border:none;cursor:pointer;flex-shrink:0;padding:0 3px;}
+.row-url-open:hover{color:#aaa;}
+
+.row-notiz{width:100%;background:transparent;border:none;outline:none;color:#888;font-size:11px;font-family:inherit;font-style:italic;}
+.row-notiz:focus{color:#ccc;}
+.row-notiz::placeholder{color:#333;}
+
+/* Status pill */
+.row-status-btn{font-size:10px;font-weight:600;padding:3px 10px;border-radius:10px;border:none;cursor:pointer;white-space:nowrap;width:100%;text-align:center;}
+.rs-ok{background:#1a3a14;color:#7acc66;}
+.rs-upd{background:#3a2000;color:#d47c2a;}
+.rs-new{background:#0a1e3a;color:#5aabee;}
+
+/* Deadline */
+.row-date{width:100%;background:transparent;border:none;outline:none;color:#777;font-size:11px;font-family:inherit;cursor:pointer;}
+.row-date:focus{color:#e8e8e8;}
+.row-date::-webkit-calendar-picker-indicator{filter:invert(0.4);cursor:pointer;margin-left:2px;}
+
+/* Del row btn */
+.del-row-btn{font-size:15px;color:#252525;background:transparent;border:none;cursor:pointer;}
+.del-row-btn:hover{color:#666;}
+
+/* Column header row */
+.col-header{
+  display:grid;
+  grid-template-columns: 48px 1fr 110px 130px 220px 110px 130px 180px 28px;
+  gap:0;
+  border-bottom:1px solid #222;
+  background:#161616;
+}
+.col-h{font-size:9px;color:#666;text-transform:uppercase;letter-spacing:0.08em;padding:5px 8px;border-right:1px solid #1e1e1e;}
+.col-h:first-child{border-right:1px solid #1e1e1e;}
+.col-h:last-child{border-right:none;}
+
+/* Add row button inside section */
+.add-row-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;font-size:11px;color:#333;background:transparent;border:none;cursor:pointer;border-top:1px solid #1e1e1e;width:100%;text-align:left;font-family:inherit;}
+.add-row-btn:hover{color:#888;background:#1e1e1e;}
+
+/* Add section */
+.add-section-btn{padding:10px;background:#191919;border:1px dashed #252525;border-radius:7px;color:#333;font-size:12px;cursor:pointer;text-align:center;font-family:inherit;width:100%;}
+.add-section-btn:hover{border-color:#3a3a3a;color:#777;}
+
+/* Scene notes */
+.scene-notes-card{background:#191919;border:1px solid #222;border-radius:7px;padding:9px 12px;}
+.notes-label{font-size:9px;color:#333;text-transform:uppercase;letter-spacing:0.09em;margin-bottom:4px;}
+.scene-notes-input{width:100%;background:transparent;border:none;outline:none;font-size:12px;color:#666;font-family:inherit;resize:none;min-height:36px;line-height:1.6;}
+.scene-notes-input::placeholder{color:#252525;}
+
+/* Overlay */
+.overlay{position:fixed;inset:0;background:#0d0d0d;z-index:50;display:flex;flex-direction:column;overflow:hidden;}
+.overlay-header{padding:14px 20px;border-bottom:1px solid #222;display:flex;align-items:center;justify-content:space-between;}
+.overlay-title{font-size:15px;font-weight:600;}
+.overlay-body{flex:1;overflow-y:auto;padding:16px 20px;}
+.sum-row{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid #1a1a1a;align-items:flex-start;font-size:12px;}
+.sum-scene{color:#444;min-width:150px;flex-shrink:0;}
+.sum-section{color:#777;min-width:140px;flex-shrink:0;}
+.sum-right{flex:1;color:#e8e8e8;}
+.sum-deadline{font-size:10px;color:#d47c2a;margin-top:2px;}
+.overlay-footer{padding:10px 20px;border-top:1px solid #222;display:flex;gap:7px;}
+
+.toast{position:fixed;bottom:18px;right:18px;background:#252525;color:#e8e8e8;font-size:11px;padding:8px 14px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity 0.2s;z-index:200;}
+.toast.show{opacity:1;}
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-thumb{background:#222;border-radius:2px;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <div class="brand">BMW Welt · BaCI</div>
+      <div class="brand-title">Content Manager</div>
+    </div>
+    <div class="scene-list" id="scene-nav"></div>
+    <div class="sidebar-bottom">
+      <button class="sbtn" onclick="showSummary()">▶ Updates</button>
+      <button class="sbtn" onclick="exportCSV()">↓ CSV</button>
+      <button class="sbtn" onclick="addScene()">+ Szene</button>
+    </div>
+  </div>
+  <div class="main">
+    <div class="main-header" id="main-header"></div>
+    <div class="content-area" id="content-area"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// DATA MODEL
+// scene → sections (playlist items) → rows (assets)
+// row: { title, type, playback, url, status, deadline, thumb }
+// type: film | bild | interaktiv
+// playback: loop | freeze | once | — (bild/interaktiv have "—")
+// status: ok | update | new
+
+const TYPE_OPTS=["Film","Bild","Interaktiv"];
+const PLAY_OPTS={"Film":["Loop","Freeze on last frame","Once"],"Bild":["—"],"Interaktiv":["—"]};
+const STATUS_CYCLE=["ok","update","new"];
+const STATUS_LABEL={ok:"Aktuell",update:"Überarbeiten",new:"Neu"};
+const PILL_CLASS={ok:"rs-ok",update:"rs-upd",new:"rs-new"};
+const DOT_CLASS={ok:"d-ok",update:"d-upd",new:"d-new"};
+const ROW_BRD={ok:"",update:"st-upd",new:"st-new"};
+
+function mkRow(title="Neues Asset",type="Film"){
+  return{title,type,playback:type==="Film"?"Loop":"—",url:"",status:"ok",deadline:"",thumb:"",notiz:""};
+}
+function mkSection(title="Neuer Playlist-Punkt"){
+  return{title,rows:[mkRow()]};
+}
+
+let activeIdx=0;
+let scenes=[
+  {title:"Big Love Welcome",subtitle:"Intro · 5 min",notes:"Vor Training-Beginn laufen lassen.",sections:[
+    {title:"Big Love Intro Loop",rows:[
+      {title:"Big Love Intro",type:"Film",playback:"Loop",url:"",status:"ok",deadline:"",thumb:""}
+    ]},
+    {title:"Opening – Welcome Display",rows:[
+      {title:"Welcome Film",type:"Film",playback:"Freeze on last frame",url:"",status:"update",deadline:"",thumb:""},
+      {title:"Welcome Bild",type:"Bild",playback:"—",url:"",status:"ok",deadline:"",thumb:""}
+    ]}
+  ]},
+  {title:"Feel the Attitude / Brand Identity",subtitle:"Markenidentität · 8 min",notes:"Moderierter Abschnitt.",sections:[
+    {title:"Feel the Attitude Film",rows:[
+      {title:"Feel the Attitude",type:"Film",playback:"Freeze on last frame",url:"",status:"update",deadline:"",thumb:""}
+    ]},
+    {title:"Brand Identity",rows:[
+      {title:"Brand Identity Slide 1",type:"Bild",playback:"—",url:"",status:"ok",deadline:"",thumb:""},
+      {title:"Brand Identity Slide 2",type:"Bild",playback:"—",url:"",status:"ok",deadline:"",thumb:""}
+    ]},
+    {title:"Brand Interaktion",rows:[
+      {title:"Touchscreen Modul",type:"Interaktiv",playback:"—",url:"",status:"ok",deadline:"",thumb:""}
+    ]}
+  ]},
+  {title:"Brand Induction & Immerse",subtitle:"MMS Community & Workshop · 12 min",notes:"Alle vier Brand Value Filme nacheinander.",sections:[
+    {title:"Brand Value Artisan",rows:[{title:"Artisan Film",type:"Film",playback:"Freeze on last frame",url:"",status:"ok",deadline:"",thumb:""}]},
+    {title:"Brand Value Distinctive",rows:[{title:"Distinctive Film",type:"Film",playback:"Freeze on last frame",url:"",status:"ok",deadline:"",thumb:""}]},
+    {title:"Brand Value Onboarding",rows:[{title:"Onboarding Film",type:"Film",playback:"Freeze on last frame",url:"",status:"update",deadline:"",thumb:""}]},
+    {title:"Brand Value Inventive",rows:[{title:"Inventive Film",type:"Film",playback:"Freeze on last frame",url:"",status:"ok",deadline:"",thumb:""}]}
+  ]},
+  {title:"Meet the MINI Community",subtitle:"Community · 6 min",notes:"Neuer Abschnitt – Ablauf abstimmen.",sections:[
+    {title:"MINI Community",rows:[
+      {title:"Community Film",type:"Film",playback:"Loop",url:"",status:"new",deadline:"",thumb:""},
+      {title:"Community Bild",type:"Bild",playback:"—",url:"",status:"new",deadline:"",thumb:""}
+    ]}
+  ]},
+  {title:"Task Briefing & Exploration",subtitle:"Aufgaben · 10 min",notes:"Film läuft im Hintergrund.",sections:[
+    {title:"Task Briefing",rows:[{title:"Briefing Film",type:"Film",playback:"Freeze on last frame",url:"",status:"update",deadline:"",thumb:""}]},
+    {title:"Exploration",rows:[{title:"Exploration Bild",type:"Bild",playback:"—",url:"",status:"ok",deadline:"",thumb:""}]}
+  ]},
+  {title:"Spread Big Love",subtitle:"Abschluss · 5 min",notes:"Dann zurück zu Loop.",sections:[
+    {title:"Spread Big Love",rows:[
+      {title:"Big Love Film",type:"Film",playback:"Freeze on last frame",url:"",status:"ok",deadline:"",thumb:""},
+      {title:"Big Love Bild",type:"Bild",playback:"—",url:"",status:"ok",deadline:"",thumb:""}
+    ]}
+  ]}
+];
+
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");}
+function sceneStatus(s){
+  const all=s.sections.flatMap(sec=>sec.rows.map(r=>r.status));
+  if(all.includes("new"))return"new";
+  if(all.includes("update"))return"update";
+  return"ok";
+}
+
+// ── Nav ──
+function renderNav(){
+  document.getElementById("scene-nav").innerHTML=scenes.map((s,i)=>`
+    <div class="scene-item ${i===activeIdx?"active":""}" onclick="setActive(${i})">
+      <span class="scene-num">${i+1}</span>
+      <span class="scene-label">${esc(s.title)}</span>
+      <span class="sdot ${DOT_CLASS[sceneStatus(s)]}"></span>
+    </div>`).join("");
+}
+
+// ── Main ──
+function renderMain(){
+  const s=scenes[activeIdx];
+  document.getElementById("main-header").innerHTML=`
+    <input class="scene-title-input" value="${esc(s.title)}" oninput="scenes[${activeIdx}].title=this.value;renderNav();">
+    <input class="scene-subtitle-input" value="${esc(s.subtitle)}" oninput="scenes[${activeIdx}].subtitle=this.value;" placeholder="Untertitel, Dauer…">`;
+
+  const sectionsHTML=s.sections.map((sec,si)=>buildSection(sec,si,activeIdx)).join("");
+  document.getElementById("content-area").innerHTML=`
+    ${sectionsHTML}
+    <button class="add-section-btn" onclick="addSection(${activeIdx})">+ Playlist-Punkt hinzufügen</button>
+    <div class="scene-notes-card">
+      <div class="notes-label">Szenen-Notizen</div>
+      <textarea class="scene-notes-input" placeholder="Ablauf, Änderungswünsche…" oninput="scenes[${activeIdx}].notes=this.value;">${esc(s.notes)}</textarea>
+    </div>`;
+}
+
+function buildSection(sec,si,scIdx){
+  const rowsHTML=sec.rows.map((r,ri)=>buildRow(r,ri,si,scIdx)).join("");
+  return`<div class="section-block">
+    <div class="section-header">
+      <span class="section-num">${si+1}</span>
+      <input class="section-title-input" value="${esc(sec.title)}" oninput="scenes[${scIdx}].sections[${si}].title=this.value;">
+      <button class="del-section-btn" onclick="delSection(${scIdx},${si})" title="Playlist-Punkt entfernen">×</button>
+    </div>
+    <div class="col-header">
+      <div class="col-h" style="padding:5px 4px;"></div>
+      <div class="col-h">Name</div>
+      <div class="col-h">Typ</div>
+      <div class="col-h">Wiedergabe</div>
+      <div class="col-h">Dropbox-Link</div>
+      <div class="col-h">Status</div>
+      <div class="col-h">Deadline</div>
+      <div class="col-h">Notiz</div>
+      <div class="col-h"></div>
+    </div>
+    <div class="asset-rows">${rowsHTML}</div>
+    <button class="add-row-btn" onclick="addRow(${scIdx},${si})">+ Asset hinzufügen</button>
+  </div>`;
+}
+
+function buildRow(r,ri,si,scIdx){
+  // Thumb
+  const thumbContent=r.thumb
+    ?`<img src="${r.thumb}" alt="">`
+    :`<span class="row-thumb-ph">⬚</span>`;
+
+  // Type select
+  const typeSel=`<select class="row-sel" onchange="changeType(${scIdx},${si},${ri},this.value)">
+    ${TYPE_OPTS.map(t=>`<option${r.type===t?" selected":""}>${t}</option>`).join("")}
+  </select>`;
+
+  // Playback select
+  const plays=PLAY_OPTS[r.type]||["—"];
+  const playSel=`<select class="row-sel" onchange="scenes[${scIdx}].sections[${si}].rows[${ri}].playback=this.value;"${plays.length<=1?" disabled":""}>
+    ${plays.map(p=>`<option${r.playback===p?" selected":""}>${p}</option>`).join("")}
+  </select>`;
+
+  // URL
+  const urlCell=`<input class="row-url" type="url" placeholder="Dropbox-Link…" value="${esc(r.url)}" oninput="scenes[${scIdx}].sections[${si}].rows[${ri}].url=this.value;">
+    ${r.url?`<button class="row-url-open" onclick="window.open('${esc(r.url)}','_blank')" title="öffnen">↗</button>`:""}`;
+
+  // Status
+  const statusBtn=`<button class="row-status-btn ${PILL_CLASS[r.status]}" onclick="cycleStatus(${scIdx},${si},${ri})">${STATUS_LABEL[r.status]}</button>`;
+
+  // Deadline
+  const deadlineCell=r.status!=="ok"
+    ?`<input class="row-date" type="date" value="${esc(r.deadline)}" onchange="scenes[${scIdx}].sections[${si}].rows[${ri}].deadline=this.value;">`
+    :`<span style="color:#2a2a2a;font-size:11px;padding:0 4px;">—</span>`;
+
+  return`<div class="asset-row ${ROW_BRD[r.status]}">
+    <div class="row-thumb ${r.thumb?"":""}
+      " id="rt-${scIdx}-${si}-${ri}"
+      ondragover="event.preventDefault();this.classList.add('drag-over')"
+      ondragleave="this.classList.remove('drag-over')"
+      ondrop="dropThumb(event,${scIdx},${si},${ri})">
+      ${thumbContent}
+      <input type="file" accept="image/*" onchange="loadThumb(${scIdx},${si},${ri},this)">
+    </div>
+    <div class="row-cell">
+      <input class="row-name" value="${esc(r.title)}" oninput="scenes[${scIdx}].sections[${si}].rows[${ri}].title=this.value;" placeholder="Name…">
+    </div>
+    <div class="row-cell">${typeSel}</div>
+    <div class="row-cell">${playSel}</div>
+    <div class="row-cell">${urlCell}</div>
+    <div class="row-cell">${statusBtn}</div>
+    <div class="row-cell">${deadlineCell}</div>
+    <div class="row-cell"><input class="row-notiz" placeholder="Notiz…" value="${esc(r.notiz||"")}" oninput="scenes[${scIdx}].sections[${si}].rows[${ri}].notiz=this.value;"></div>
+    <div class="row-cell">
+      <button class="del-row-btn" onclick="delRow(${scIdx},${si},${ri})">×</button>
+    </div>
+  </div>`;
+}
+
+// ── Actions ──
+function setActive(i){activeIdx=i;renderNav();renderMain();}
+
+function cycleStatus(scIdx,si,ri){
+  const r=scenes[scIdx].sections[si].rows[ri];
+  r.status=STATUS_CYCLE[(STATUS_CYCLE.indexOf(r.status)+1)%STATUS_CYCLE.length];
+  if(r.status==="ok")r.deadline="";
+  renderNav();renderMain();
+}
+
+function changeType(scIdx,si,ri,val){
+  const r=scenes[scIdx].sections[si].rows[ri];
+  r.type=val;
+  const plays=PLAY_OPTS[val]||["—"];
+  r.playback=plays[0];
+  renderMain();
+}
+
+function addRow(scIdx,si){
+  scenes[scIdx].sections[si].rows.push(mkRow());
+  renderMain();
+}
+function delRow(scIdx,si,ri){
+  scenes[scIdx].sections[si].rows.splice(ri,1);
+  if(!scenes[scIdx].sections[si].rows.length)scenes[scIdx].sections[si].rows.push(mkRow());
+  renderMain();
+}
+function addSection(scIdx){scenes[scIdx].sections.push(mkSection());renderMain();}
+function delSection(scIdx,si){
+  scenes[scIdx].sections.splice(si,1);
+  if(!scenes[scIdx].sections.length)scenes[scIdx].sections.push(mkSection());
+  renderNav();renderMain();
+}
+function addScene(){
+  scenes.push({title:"Neue Szene",subtitle:"",notes:"",sections:[mkSection()]});
+  activeIdx=scenes.length-1;renderNav();renderMain();
+}
+
+function loadThumb(scIdx,si,ri,input){
+  const f=input.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=e=>{scenes[scIdx].sections[si].rows[ri].thumb=e.target.result;renderMain();};rd.readAsDataURL(f);
+}
+function dropThumb(ev,scIdx,si,ri){
+  ev.preventDefault();
+  const f=ev.dataTransfer.files[0];if(!f||!f.type.startsWith("image/"))return;
+  const rd=new FileReader();rd.onload=e=>{scenes[scIdx].sections[si].rows[ri].thumb=e.target.result;renderMain();};rd.readAsDataURL(f);
+  ev.currentTarget.classList.remove("drag-over");
+}
+
+// ── Summary ──
+function showSummary(){
+  const items=[];
+  scenes.forEach((sc,sci)=>{
+    sc.sections.forEach(sec=>{
+      sec.rows.forEach(r=>{
+        if(r.status!=="ok")items.push({scene:`${sci+1}. ${sc.title}`,section:sec.title,name:r.title,status:r.status,deadline:r.deadline});
+      });
+    });
+  });
+  const rows=items.length
+    ?items.map(u=>`<div class="sum-row">
+        <span class="sum-scene">${u.scene}</span>
+        <span class="sum-section">${u.section}</span>
+        <div class="sum-right">
+          ${u.name} <span class="row-status-btn ${PILL_CLASS[u.status]}" style="font-size:9px;padding:2px 7px;">${STATUS_LABEL[u.status]}</span>
+          ${u.deadline?`<div class="sum-deadline">Deadline: ${u.deadline}</div>`:""}
+        </div>
+      </div>`).join("")
+    :`<p style="color:#333;font-style:italic;padding:16px 0">Alle Assets sind aktuell.</p>`;
+  const ov=document.createElement("div");
+  ov.className="overlay";
+  ov.innerHTML=`
+    <div class="overlay-header">
+      <div class="overlay-title">Update-Übersicht · ${items.length} offene Punkte</div>
+      <button class="sbtn" style="width:auto;padding:5px 12px;" onclick="this.closest('.overlay').remove()">× Schließen</button>
+    </div>
+    <div class="overlay-body">
+      <div class="col-header" style="border-radius:6px 6px 0 0;">
+        <div class="col-h" style="grid-column:span 1"></div>
+        <div class="col-h">Szene</div><div class="col-h">Playlist-Punkt</div><div class="col-h">Asset</div><div class="col-h"></div><div class="col-h"></div><div class="col-h">Deadline</div><div class="col-h"></div>
+      </div>
+      ${rows}
+    </div>
+    <div class="overlay-footer">
+      <button class="sbtn" onclick="exportCSV()">↓ CSV</button>
+      <button class="sbtn" onclick="copySummary()">⎘ Kopieren</button>
+    </div>`;
+  document.body.appendChild(ov);
+}
+
+function copySummary(){
+  const lines=[];
+  scenes.forEach((sc,sci)=>{
+    sc.sections.forEach(sec=>{
+      sec.rows.forEach(r=>{
+        if(r.status!=="ok"){
+          let l=`${sci+1}. ${sc.title} · ${sec.title} · ${r.title} → ${STATUS_LABEL[r.status]}`;
+          if(r.deadline)l+=` (bis ${r.deadline})`;
+          lines.push(l);
+        }
+      });
+    });
+  });
+  navigator.clipboard.writeText(lines.join("\n")||"Alle aktuell").then(()=>showToast("Kopiert!"));
+}
+
+function exportCSV(){
+  const rows=[["Szene","Playlist-Punkt","Asset","Typ","Wiedergabe","Dropbox-Link","Status","Deadline","Notiz"]];
+  scenes.forEach((sc,sci)=>{
+    sc.sections.forEach(sec=>{
+      sec.rows.forEach(r=>{
+        rows.push([`${sci+1}. ${sc.title}`,sec.title,r.title,r.type,r.playback,r.url,STATUS_LABEL[r.status],r.deadline||"",r.notiz||""]);
+      });
+    });
+  });
+  const csv=rows.map(r=>r.map(c=>`"${String(c||"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8;"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");a.href=url;a.download="baci_content.csv";a.click();
+  URL.revokeObjectURL(url);showToast("CSV exportiert!");
+}
+
+function showToast(msg){
+  const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2000);
+}
+
+renderNav();renderMain();
+</script>
+</body>
+</html>
